@@ -1,0 +1,51 @@
+{
+  "platform": "falkordb",
+  "node_count": 179074,
+  "edge_count": 300000,
+  "ingest": {
+    "node_load_seconds": 5.314865899999859,
+    "edge_load_seconds": 48.03002319999905,
+    "total_seconds": 53.34488909999891,
+    "nodes_per_second": 33693.0420013052,
+    "edges_per_second": 6246.093172822077
+  },
+  "traversals": {
+    "1_hop": {
+      "p50": 76.26815000003262,
+      "p95": 101.52850000122271
+    },
+    "2_hop": {
+      "p50": 73.75504999981786,
+      "p95": 95.03959999892686
+    },
+    "3_hop": {
+      "p50": 71.62494999920455,
+      "p95": 128.177799999321
+    }
+  },
+  "point_lookup": {
+    "p50": 70.02104999992298,
+    "p95": 85.15609999994922
+  },
+  "aggregation": {
+    "p50": 455.88634999967326,
+    "p95": 528.8541999998415
+  },
+  "mixed_workload": {
+    "concurrency_1": {
+      "queries_per_second": 13.6,
+      "read_write_ratio": 0.9
+    },
+    "concurrency_10": {
+      "queries_per_second": 125.56666666666666,
+      "read_write_ratio": 0.9
+    },
+    "concurrency_40": {
+      "queries_per_second": 471.23333333333335,
+      "read_write_ratio": 0.9
+    }
+  },
+  "footprint": {
+    "note": "not observable"
+  }
+}

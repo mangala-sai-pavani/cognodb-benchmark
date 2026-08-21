@@ -1,0 +1,13 @@
+{
+  "platform": "surrealdb",
+  "node_count": 179074,
+  "edge_count": 300000,
+  "failures": [
+    {
+      "operation": "platform benchmark",
+      "error": "sent 1011 (internal error) keepalive ping timeout; no close frame received"
+    }
+  ],
+  "status": "failed",
+  "fatal_error": "sent 1011 (internal error) keepalive ping timeout; no close frame received"
+}

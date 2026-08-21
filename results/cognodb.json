@@ -1,0 +1,24 @@
+{
+  "platform": "cognodb",
+  "node_count": 179074,
+  "edge_count": 300000,
+  "failures": [],
+  "status": "running",
+  "ingest": {
+    "node_load_seconds": 20.788654100000713,
+    "edge_load_seconds": 75.10534699999698,
+    "total_seconds": 95.8940010999977,
+    "nodes_per_second": 8614.025667010057,
+    "edges_per_second": 3994.389374168154
+  },
+  "traversals": {
+    "1_hop": {
+      "p50": 300.43325000042387,
+      "p95": 323.8750999989861
+    },
+    "2_hop": {
+      "p50": 296.6552000016236,
+      "p95": 388.2941999981995
+    }
+  }
+}

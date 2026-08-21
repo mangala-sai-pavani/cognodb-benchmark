@@ -1,21 +1,27 @@
 """
-SurrealDB Cloud adapter (SurrealQL). SurrealDB models graph edges natively
-via RELATE/graph-edge syntax rather than a separate query language layered
-on top, which makes it a genuinely different point of comparison from
-Cypher (pattern-matching), AQL (multi-model+AQL), and each other.
+SurrealDB Cloud benchmark adapter.
 
-VERIFY BEFORE YOUR REAL RUN: the recursive multi-hop traversal syntax below
-uses SurrealDB's `{1..N}` recursive-path operator, added in SurrealDB 2.2
-(early 2025) for exactly this use case (see SurrealDB's "graph path
-algorithms" release notes). Confirm the exact syntax against
-https://surrealdb.com/docs/surrealql/statements/select#recursive-selects
-for whatever version your Surreal Cloud instance is running — this is the
-one query in this repo I'd budget real debugging time for.
+Uses SurrealDB's native graph model:
+
+    person:<node_id>
+        |
+      knows
+        |
+    person:<node_id>
+
+Designed for surrealdb==2.0.0.
+
+Important:
+- surrealdb==2.0.0 returns an already-created blocking WebSocket
+  connection from Surreal(url), so we do NOT call .connect().
+- Nodes use deterministic record IDs: person:<node_id>.
+- Edges use native RELATE statements.
 """
+
 import time
 from typing import List, Tuple
 
-from surrealdb import Surreal
+from surrealdb import Surreal, RecordID
 
 from .base import PlatformAdapter
 
@@ -23,92 +29,327 @@ from .base import PlatformAdapter
 class SurrealDBAdapter(PlatformAdapter):
     name = "surrealdb"
 
-    def __init__(self, url: str, namespace: str, database: str, user: str, password: str):
-        self._url = url  # e.g. wss://<instance>.surreal.cloud/rpc
+    def __init__(
+        self,
+        url: str,
+        namespace: str,
+        database: str,
+        user: str,
+        password: str,
+    ):
+        self._url = url
         self._namespace = namespace
         self._database = database
         self._user = user
         self._password = password
         self._db = None
 
+    # ---------------------------------------------------------
+    # CONNECTION
+    # ---------------------------------------------------------
+
     def connect(self) -> None:
+        """
+        Connect and authenticate.
+
+        surrealdb==2.0.0:
+            Surreal(url) returns a ready blocking WebSocket
+            connection object.
+
+        Therefore calling .connect() here would fail with:
+            'BlockingWsSurrealConnection' object has no attribute 'connect'
+        """
+
         self._db = Surreal(self._url)
-        self._db.connect()
-        self._db.signin({"username": self._user, "password": self._password})
-        self._db.use(self._namespace, self._database)
+
+        # Select namespace/database before schema operations.
+        self._db.use(
+            self._namespace,
+            self._database,
+        )
+
+        # Authenticate.
+        self._db.signin(
+            {
+                "username": self._user,
+                "password": self._password,
+            }
+        )
 
     def close(self) -> None:
-        if self._db:
-            self._db.close()
+        if self._db is not None:
+            try:
+                self._db.close()
+            finally:
+                self._db = None
+
+    # ---------------------------------------------------------
+    # SCHEMA / RESET
+    # ---------------------------------------------------------
 
     def wipe(self) -> None:
-        self._db.query("DELETE person; DELETE knows;")
+        """
+        Create benchmark tables if they don't exist, then clear them.
+
+        This is intentionally called before ensure_index() because
+        run_benchmark.py executes:
+
+            connect()
+            wipe()
+            ensure_index()
+
+        A fresh SurrealDB database therefore needs the tables created
+        inside wipe().
+        """
+
+        self._db.query(
+            """
+            DEFINE TABLE IF NOT EXISTS person
+                SCHEMALESS;
+
+            DEFINE TABLE IF NOT EXISTS knows
+                TYPE RELATION
+                IN person
+                OUT person;
+            """
+        )
+
+        # Delete edges first, then nodes.
+        self._db.query("DELETE FROM knows;")
+        self._db.query("DELETE FROM person;")
 
     def ensure_index(self) -> None:
-        self._db.query("DEFINE INDEX node_id_idx ON TABLE person COLUMNS node_id UNIQUE")
+        """
+        Index node_id for lookup operations.
+        """
 
-    def load_nodes(self, node_ids: List[int], batch_size: int = 1000) -> float:
+        self._db.query(
+            """
+            DEFINE INDEX IF NOT EXISTS node_id_idx
+            ON TABLE person
+            COLUMNS node_id
+            UNIQUE;
+            """
+        )
+
+    # ---------------------------------------------------------
+    # NODE INGEST
+    # ---------------------------------------------------------
+
+    def load_nodes(
+        self,
+        node_ids: List[int],
+        batch_size: int = 1000,
+    ) -> float:
+        """
+        Insert nodes using deterministic record IDs:
+
+            person:1
+            person:2
+            person:3
+            ...
+
+        This avoids searching the table for every edge later.
+        """
+
         start = time.perf_counter()
+
         for i in range(0, len(node_ids), batch_size):
             batch = node_ids[i:i + batch_size]
-            rows = ", ".join(f'{{node_id: {nid}}}' for nid in batch)
-            self._db.query(f"INSERT INTO person [{rows}]")
+
+            statements = []
+
+            for node_id in batch:
+                statements.append(
+                    f"CREATE person:{node_id} "
+                    f"CONTENT {{node_id: {node_id}}}"
+                )
+
+            query = ";\n".join(statements) + ";"
+
+            self._db.query(query)
+
         return time.perf_counter() - start
 
-    def load_edges(self, edges: List[Tuple[int, int]], batch_size: int = 500) -> float:
-        # RELATE doesn't have a documented bulk-array form as of SurrealDB 2.x,
-        # so edges are batched as one multi-statement query per batch instead
-        # of one statement per edge — still far fewer round trips than
-        # one-request-per-edge. Re-check for a native bulk RELATE if you're
-        # on a newer version by the time you run this.
+    # ---------------------------------------------------------
+    # EDGE INGEST
+    # ---------------------------------------------------------
+
+    def load_edges(
+        self,
+        edges: List[Tuple[int, int]],
+        batch_size: int = 500,
+    ) -> float:
+        """
+        Create native SurrealDB graph relations.
+
+        Example:
+
+            RELATE person:1->knows->person:2;
+        """
+
         start = time.perf_counter()
+
         for i in range(0, len(edges), batch_size):
             batch = edges[i:i + batch_size]
-            stmts = "; ".join(
-                f"RELATE (SELECT * FROM person WHERE node_id = {a} LIMIT 1)"
-                f"->knows->(SELECT * FROM person WHERE node_id = {b} LIMIT 1)"
-                for a, b in batch
-            )
-            self._db.query(stmts)
+
+            statements = []
+
+            for src, dst in batch:
+                statements.append(
+                    f"RELATE person:{src}->knows->person:{dst}"
+                )
+
+            query = ";\n".join(statements) + ";"
+
+            self._db.query(query)
+
         return time.perf_counter() - start
 
-    def traversal_query(self, start_id: int, hops: int) -> int:
-        # See module docstring — verify this syntax against current docs.
-        result = self._db.query(
-            f"""
-            LET $start = (SELECT * FROM person WHERE node_id = $id LIMIT 1)[0].id;
-            RETURN count(array::distinct((SELECT VALUE ->knows.{{1..{hops}}}->person FROM $start)));
-            """,
-            {"id": start_id},
-        )
-        return result[-1] if result else 0
+    # ---------------------------------------------------------
+    # TRAVERSALS
+    # ---------------------------------------------------------
+
+    def traversal_query(
+        self,
+        start_id: int,
+        hops: int,
+    ) -> int:
+        """
+        Count distinct nodes reachable from the starting node.
+
+        Uses SurrealDB graph traversal syntax.
+
+        For example, for 1 hop:
+
+            ->knows->person
+
+        For 2 hops:
+
+            ->knows->{1..2}->person
+
+        The recursive path syntax is supported by modern SurrealDB.
+        """
+
+        query = f"""
+        SELECT count(
+            array::distinct(
+                ->knows{{1..{hops}}}->person
+            )
+        ) AS count
+        FROM person:{start_id};
+        """
+
+        result = self._db.query(query)
+
+        if not result:
+            return 0
+
+        # SurrealDB Python SDK normally returns a list of result rows.
+        try:
+            row = result[0]
+
+            if isinstance(row, dict):
+                value = row.get("count", 0)
+
+                if isinstance(value, dict):
+                    return int(value.get("count", 0))
+
+                return int(value)
+
+        except (IndexError, TypeError, ValueError):
+            pass
+
+        return 0
+
+    # ---------------------------------------------------------
+    # POINT LOOKUP
+    # ---------------------------------------------------------
 
     def point_lookup(self, node_id: int) -> bool:
-        result = self._db.query("SELECT * FROM person WHERE node_id = $id LIMIT 1", {"id": node_id})
-        rows = result[0] if result else []
-        return len(rows) > 0
+        """
+        Direct record lookup.
+
+        person:<node_id> is deterministic, so no table scan is
+        necessary.
+        """
+
+        result = self._db.select(
+            RecordID("person", str(node_id))
+        )
+
+        return result is not None
+
+    # ---------------------------------------------------------
+    # AGGREGATION
+    # ---------------------------------------------------------
 
     def aggregation_query(self) -> int:
+        """
+        Group nodes by outgoing KNOWS degree.
+
+        Returns the number of degree buckets.
+        """
+
         result = self._db.query(
             """
-            SELECT count(->knows->person) AS out_degree, count() AS bucket_count
-            FROM person GROUP BY out_degree
+            SELECT
+                count(->knows->person) AS out_degree,
+                count() AS bucket_count
+            FROM person
+            GROUP BY out_degree;
             """
         )
-        return len(result[0]) if result else 0
+
+        if not result:
+            return 0
+
+        try:
+            return len(result)
+        except TypeError:
+            return 0
+
+    # ---------------------------------------------------------
+    # MIXED WORKLOAD
+    # ---------------------------------------------------------
 
     def mixed_write(self, node_id: int) -> None:
+        """
+        Update one node.
+        """
+
         self._db.query(
-            "UPDATE person SET last_seen = time::now() WHERE node_id = $id",
-            {"id": node_id},
+            f"""
+            UPDATE person:{node_id}
+            SET last_seen = time::now();
+            """
         )
 
     def mixed_read(self, node_id: int) -> bool:
         return self.point_lookup(node_id)
 
+    # ---------------------------------------------------------
+    # STORAGE FOOTPRINT
+    # ---------------------------------------------------------
+
     def footprint(self) -> dict:
+        """
+        Try to retrieve database information.
+
+        Storage size is not guaranteed to be exposed through the
+        client, so failure is reported rather than fabricated.
+        """
+
         try:
-            info = self._db.query("INFO FOR DB")
-            return {"note": "from SurrealDB INFO FOR DB", "raw": str(info)}
-        except Exception:
-            return {"note": "not observable"}
+            info = self._db.query("INFO FOR DB;")
+
+            return {
+                "note": "from SurrealDB INFO FOR DB",
+                "raw": str(info),
+            }
+
+        except Exception as exc:
+            return {
+                "note": "not observable",
+                "error": str(exc),
+            }
