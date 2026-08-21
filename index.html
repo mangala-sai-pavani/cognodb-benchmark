@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph Database Cloud Benchmark</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1100px;
+            margin: auto;
+            padding: 40px 20px;
+            line-height: 1.6;
+            background: #f7f7f7;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #666;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #eee;
+        }
+
+        img {
+            max-width: 100%;
+            margin-top: 15px;
+        }
+
+        .highlight {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Graph Database Cloud Benchmark</h1>
+
+<p class="subtitle">
+    Reproducible benchmark of managed graph database platforms using the Pokec dataset.
+</p>
+
+<div class="card">
+
+<h2>Dataset</h2>
+
+<ul>
+    <li>Nodes: 179,074</li>
+    <li>Edges: 300,000</li>
+    <li>Benchmark workloads: ingestion, traversal, point lookup, aggregation and mixed workload</li>
+</ul>
+
+</div>
+
+<div class="card">
+
+<h2>Benchmark Results</h2>
+
+<table>
+
+<tr>
+    <th>Metric</th>
+    <th>Neo4j Aura</th>
+    <th>ArangoDB</th>
+</tr>
+
+<tr>
+    <td>Total ingest</td>
+    <td class="highlight">33.97 s</td>
+    <td>92.02 s</td>
+</tr>
+
+<tr>
+    <td>1-hop traversal p95</td>
+    <td class="highlight">191.40 ms</td>
+    <td>361.65 ms</td>
+</tr>
+
+<tr>
+    <td>2-hop traversal p95</td>
+    <td class="highlight">109.88 ms</td>
+    <td>385.82 ms</td>
+</tr>
+
+<tr>
+    <td>3-hop traversal p95</td>
+    <td class="highlight">133.35 ms</td>
+    <td>478.05 ms</td>
+</tr>
+
+<tr>
+    <td>Point lookup p95</td>
+    <td class="highlight">116.08 ms</td>
+    <td>377.85 ms</td>
+</tr>
+
+<tr>
+    <td>Aggregation p95</td>
+    <td class="highlight">271.08 ms</td>
+    <td>2126.21 ms</td>
+</tr>
+
+<tr>
+    <td>QPS @ concurrency 40</td>
+    <td class="highlight">379.63</td>
+    <td>110.77</td>
+</tr>
+
+</table>
+
+</div>
+
+<div class="card">
+
+<h2>Traversal Latency</h2>
+
+<img src="analysis/charts/traversal_p95.png" alt="Traversal latency">
+
+</div>
+
+<div class="card">
+
+<h2>Mixed Workload Throughput</h2>
+
+<img src="analysis/charts/mixed_workload_throughput.png"
+     alt="Mixed workload throughput">
+
+</div>
+
+<div class="card">
+
+<h2>Conclusion</h2>
+
+<p>
+    Under the tested workload and configuration, Neo4j Aura outperformed
+    ArangoDB across ingestion, traversal latency, point lookup,
+    aggregation latency and mixed-workload throughput.
+</p>
+
+<p>
+    Results are workload-specific and should not be interpreted as
+    universal performance claims.
+</p>
+
+</div>
+
+<div class="card">
+
+<h2>Source Code</h2>
+
+<p>
+    The complete benchmark harness, dataset preparation scripts,
+    adapters and raw results are available in the GitHub repository.
+</p>
+
+</div>
+
+</body>
+</html>
