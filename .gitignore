@@ -4,6 +4,6 @@ __pycache__/
 .venv/
 dataset/raw/
 dataset/*.csv
-results/*.json
+
 results/*.csv
 !results/.gitkeep

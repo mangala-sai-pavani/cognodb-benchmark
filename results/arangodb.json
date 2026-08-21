@@ -1,0 +1,52 @@
+{
+  "platform": "arangodb",
+  "node_count": 179074,
+  "edge_count": 300000,
+  "ingest": {
+    "node_load_seconds": 27.17330740000034,
+    "edge_load_seconds": 64.84207969999989,
+    "total_seconds": 92.01538710000023,
+    "nodes_per_second": 6590.0700773729795,
+    "edges_per_second": 4626.625200610284
+  },
+  "traversals": {
+    "1_hop": {
+      "p50": 301.93504999988363,
+      "p95": 361.65299999993294
+    },
+    "2_hop": {
+      "p50": 303.3641500005615,
+      "p95": 385.8202999999776
+    },
+    "3_hop": {
+      "p50": 309.5749499998419,
+      "p95": 478.0489000004309
+    }
+  },
+  "point_lookup": {
+    "p50": 307.38510000082897,
+    "p95": 377.85280000025523
+  },
+  "aggregation": {
+    "p50": 1897.4808000002668,
+    "p95": 2126.213600000483
+  },
+  "mixed_workload": {
+    "concurrency_1": {
+      "queries_per_second": 3.2,
+      "read_write_ratio": 0.9
+    },
+    "concurrency_10": {
+      "queries_per_second": 31.466666666666665,
+      "read_write_ratio": 0.9
+    },
+    "concurrency_40": {
+      "queries_per_second": 110.76666666666667,
+      "read_write_ratio": 0.9
+    }
+  },
+  "footprint": {
+    "stored_bytes": null,
+    "note": "from ArangoDB collection statistics API"
+  }
+}

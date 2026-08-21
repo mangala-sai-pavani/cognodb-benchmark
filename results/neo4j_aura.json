@@ -1,0 +1,51 @@
+{
+  "platform": "neo4j_aura",
+  "node_count": 179074,
+  "edge_count": 300000,
+  "ingest": {
+    "node_load_seconds": 6.113781599999129,
+    "edge_load_seconds": 27.858486999999514,
+    "total_seconds": 33.97226859999864,
+    "nodes_per_second": 29290.218675790693,
+    "edges_per_second": 10768.7111651112
+  },
+  "traversals": {
+    "1_hop": {
+      "p50": 96.37979999934032,
+      "p95": 191.39979999999923
+    },
+    "2_hop": {
+      "p50": 94.25759999976435,
+      "p95": 109.87589999967895
+    },
+    "3_hop": {
+      "p50": 95.78179999971326,
+      "p95": 133.35279999955674
+    }
+  },
+  "point_lookup": {
+    "p50": 92.59469999960857,
+    "p95": 116.08129999876837
+  },
+  "aggregation": {
+    "p50": 195.19579999996495,
+    "p95": 271.08399999997346
+  },
+  "mixed_workload": {
+    "concurrency_1": {
+      "queries_per_second": 9.666666666666666,
+      "read_write_ratio": 0.9
+    },
+    "concurrency_10": {
+      "queries_per_second": 95.6,
+      "read_write_ratio": 0.9
+    },
+    "concurrency_40": {
+      "queries_per_second": 379.6333333333333,
+      "read_write_ratio": 0.9
+    }
+  },
+  "footprint": {
+    "note": "not observable via Bolt driver on this platform"
+  }
+}
