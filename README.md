@@ -274,6 +274,30 @@ results/
     (gitignored except .gitkeep)
 ```
 
-Adding a sixth platform means writing one new adapter implementing `harness/adapters/base.py` and registering it in `harness/platforms.py` — the benchmark logic itself does not need to change.
+## Benchmark Run Status
+
+The benchmark was executed across all configured platforms using the same
+dataset and workload harness.
+
+| Platform | Status | Notes |
+|---|---|---|
+| CognoDB | Failed | Connection to the CognoDB Bolt endpoint became defunct during the benchmark (`No data` / connection failure). No performance result was recorded. |
+| Neo4j Aura | Completed | Benchmark completed successfully and results were written to `results/neo4j_aura.json`. |
+| FalkorDB | Failed | Benchmark stopped during aggregation because query memory consumption exceeded the platform capacity. No complete result was recorded. |
+| ArangoDB | Completed | Benchmark completed successfully and results were written to `results/arangodb.json`. |
+| SurrealDB | Failed | Benchmark could not start because the configured client connection object did not expose the expected `connect` method. No performance result was recorded. |
+
+### Caveats
+
+Failed platforms are intentionally not assigned performance scores.
+Their failures are reported as observed rather than being treated as
+zero-performance results.
+
+The successful comparison therefore covers Neo4j Aura and ArangoDB only.
+CognoDB, FalkorDB, and SurrealDB require further investigation before
+meaningful performance conclusions can be drawn.
+
+All reported performance numbers are workload- and configuration-specific
+and should not be interpreted as universal claims about the platforms.
 
 
