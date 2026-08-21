@@ -1,0 +1,11 @@
+neo4j>=5.20.0          # CognoDB, Neo4j AuraDB speak Bolt/Cypher
+python-arango>=7.9.0   # ArangoDB Oasis
+falkordb>=1.0.9        # FalkorDB Cloud
+surrealdb>=0.4.0       # SurrealDB Cloud
+pandas>=2.2.0
+numpy>=1.26.0
+matplotlib>=3.8.0
+tqdm>=4.66.0
+python-dotenv>=1.0.0
+requests>=2.31.0
+PyYAML>=6.0.1

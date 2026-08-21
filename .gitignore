@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+dataset/raw/
+dataset/*.csv
+results/*.json
+results/*.csv
+!results/.gitkeep
